@@ -1,0 +1,40 @@
+name: CI tarifs
+on:
+    push:
+        branches: [main]
+    pull_request:
+        branches: [main]
+
+permissions:
+    contents: read
+
+jobs:
+    validation:
+        runs-on: ubuntu-24.04
+        timeout-minutes: 10
+        steps:
+            - uses: actions/checkout@v6
+            - uses: actions/setup-node@v7
+                with:
+                    node-version: '24'
+                    cache: npm
+            - run: npm ci
+            - run: npm run lint
+            - name: Tester et conserver le rapport TAP
+                shell: bash
+                run: |
+                    mkdir -p reports
+                    node --test --test-reporter=tap | tee reports/tests.tap
+            - run: npm run build
+            - uses: actions/upload-artifact@v7
+                with:
+                    name: paquet-tarif
+                    path: "*.tgz"
+                    if-no-files-found: error
+            - name: Archiver le rapport des tests
+                if: ${{ !cancelled() }}
+                uses: actions/upload-artifact@v7
+                with:
+                    name: rapport-tests
+                    path: reports/tests.tap
+                    if-no-files-found: ignore
